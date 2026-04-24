@@ -1,0 +1,60 @@
+{
+  "nodes": [
+    {
+      "id": "index.html",
+      "name": "Home Page",
+      "group": "Core"
+    },
+    {
+      "id": "login.html",
+      "name": "Login Page",
+      "group": "Auth"
+    },
+    {
+      "id": "dashboard.html",
+      "name": "Dashboard",
+      "group": "Dashboard"
+    },
+    {
+      "id": "profile.html",
+      "name": "My Profile",
+      "group": "Dashboard"
+    },
+    {
+      "id": "about.html",
+      "name": "About Us",
+      "group": "Core"
+    },
+    {
+      "id": "settings.js",
+      "name": "Settings Page",
+      "group": "Orphaned"
+    }
+  ],
+  "links": [
+    {
+      "source": "index.html",
+      "target": "login.html"
+    },
+    {
+      "source": "index.html",
+      "target": "about.html"
+    },
+    {
+      "source": "login.html",
+      "target": "dashboard.html"
+    },
+    {
+      "source": "dashboard.html",
+      "target": "profile.html"
+    },
+    {
+      "source": "dashboard.html",
+      "target": "index.html"
+    },
+    {
+      "source": "settings.js",
+      "target": "index.html"
+    }
+  ]
+}

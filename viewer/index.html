@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeScape Pipeline Flow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #050505;
+      --panel-bg: rgba(15, 15, 20, 0.7);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    body { margin: 0; padding: 0; overflow: hidden; background-color: var(--bg-color); color: var(--text-main); font-family: 'Inter', sans-serif; }
+    #3d-graph { width: 100vw; height: 100vh; }
+    
+    .glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    #overlay {
+      position: absolute; top: 24px; left: 24px; 
+      padding: 24px; width: 240px; z-index: 10;
+      pointer-events: none;
+    }
+    
+    h2 { margin: 0 0 4px 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+    .subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    
+    .legend-item { display: flex; align-items: center; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+    .color-box { width: 14px; height: 14px; margin-right: 12px; border-radius: 4px; box-shadow: 0 0 8px currentColor; }
+    
+    #sidebar {
+      position: absolute; top: 24px; right: 24px; width: 320px;
+      padding: 32px 24px; box-sizing: border-box;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+      transform: translateX(400px); opacity: 0;
+      z-index: 20;
+    }
+    #sidebar.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    
+    .node-title { color: #fff; font-size: 22px; font-weight: 800; margin-bottom: 12px; word-break: break-word; line-height: 1.2; }
+    .node-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; margin-bottom: 24px; padding: 6px 10px; background: rgba(255,255,255,0.05); border-radius: 6px; display: inline-block; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); }
+    .node-group { font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 6px; display: inline-block; margin-bottom: 16px; color: #000; text-transform: uppercase; letter-spacing: 1px; }
+
+    #controls { 
+      position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); 
+      font-size: 13px; color: var(--text-muted); padding: 12px 24px; border-radius: 30px; 
+      pointer-events: none; display: flex; gap: 20px;
+    }
+    #controls b { color: #fff; font-weight: 600; }
+
+    /* Tooltip styles injected into 3d-force-graph */
+    .tooltip-card {
+      background: var(--panel-bg); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      padding: 12px 16px; border: 1px solid var(--border-color);
+      border-radius: 8px; color: #fff; font-family: 'Inter', sans-serif;
+      font-size: 14px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .tooltip-label { color: var(--text-muted); font-size: 11px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  </style>
+  <script src="https://unpkg.com/3d-force-graph"></script>
+  <script src="https://unpkg.com/three"></script>
+</head>
+<body>
+  <div id="overlay" class="glass">
+    <h2>CodeScape</h2>
+    <div class="subtitle">Pipeline Architecture</div>
+    <div id="legend"></div>
+  </div>
+
+  <div id="sidebar" class="glass">
+    <div id="side-group" class="node-group">Role</div>
+    <div class="node-title" id="side-title">Select a Node</div>
+    <div class="node-meta" id="side-meta"></div>
+    <div style="font-size: 14px; color: var(--text-muted); line-height: 1.6;" id="side-desc">
+      Click on any module in the pipeline to view its details.
+    </div>
+  </div>
+
+  <div id="controls" class="glass">
+    <span><b>Scroll</b> Zoom</span>
+    <span><b>Left-Click</b> Rotate</span>
+    <span><b>Right-Click</b> Pan</span>
+    <span><b>Click Node</b> Focus</span>
+  </div>
+  
+  <div id="3d-graph"></div>
+
+  <script src="architecture.js"></script>
+  <script>
+    window.onload = () => {
+      const data = window.architectureData;
+      if (!data) return;
+
+      const sidebar = document.getElementById('sidebar');
+      const sideTitle = document.getElementById('side-title');
+      const sideMeta = document.getElementById('side-meta');
+      const sideGroup = document.getElementById('side-group');
+      const sideDesc = document.getElementById('side-desc');
+
+      const groups = [...new Set(data.nodes.map(n => n.group))];
+      // Modern vibrant palette
+      const colorScale = ['#2dd4bf', '#f43f5e', '#a855f7', '#3b82f6', '#eab308', '#f97316'];
+      const getGroupColor = (group) => colorScale[groups.indexOf(group) % colorScale.length];
+
+      document.getElementById('legend').innerHTML = groups.map(group => `
+        <div class="legend-item">
+          <div class="color-box" style="background-color: ${getGroupColor(group)}; color: ${getGroupColor(group)}"></div>
+          ${group}
+        </div>
+      `).join('');
+
+      const Graph = ForceGraph3D()(document.getElementById('3d-graph'))
+        .graphData(data)
+        .nodeLabel(node => `
+          <div class="tooltip-card">
+            <div class="tooltip-label">${node.group}</div>
+            <div style="color:${getGroupColor(node.group)}">${node.name}</div>
+          </div>
+        `)
+        .nodeColor(node => getGroupColor(node.group))
+        .nodeVal(node => (node.value || 10) * 0.8)
+        .nodeOpacity(0.95)
+        .forceEngine('d3')
+        .onEngineTick(() => {
+           data.nodes.forEach(node => {
+             // Pipeline flow along X axis
+             node.fx = (node.tier - 2.5) * 200; 
+           });
+        })
+        .linkDirectionalParticles(4)
+        .linkDirectionalParticleSpeed(0.006)
+        .linkDirectionalParticleWidth(2)
+        .linkDirectionalParticleColor(() => '#ffffff')
+        .linkLabel(link => `
+          <div class="tooltip-card">
+            <div class="tooltip-label">Data Flow</div>
+            <span style="color:#2dd4bf">${link.label || 'flows to'}</span>
+          </div>
+        `)
+        .linkColor(() => 'rgba(255,255,255,0.15)')
+        .onNodeClick(node => {
+          // Update Sidebar
+          sidebar.classList.add('open');
+          sideTitle.innerText = node.name;
+          sideMeta.innerText = node.id;
+          sideGroup.innerText = node.group;
+          sideGroup.style.backgroundColor = getGroupColor(node.group);
+          sideDesc.innerText = `This module acts as a ${node.group} component in Tier ${node.tier} of the data pipeline.`;
+          
+          // Focus Camera
+          const distance = 200;
+          const distRatio = 1 + distance/Math.hypot(node.x, node.y, node.z);
+          Graph.cameraPosition(
+            { x: node.x * distRatio, y: node.y * distRatio, z: node.z * distRatio },
+            node, 
+            1500
+          );
+        })
+        .onBackgroundClick(() => {
+          sidebar.classList.remove('open');
+        });
+
+      // Dark theme background
+      Graph.scene().background = new THREE.Color('#050505');
+    };
+  </script>
+</body>
+</html>
