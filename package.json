@@ -1,16 +1,26 @@
 {
-  "name": "new-folder",
+  "name": "codescape-3d",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Maps a codebase's architecture (real import graph + LLM grouping) into an interactive 3D view.",
+  "main": "codescape.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node codescape.js",
+    "check": "node --check codescape.js"
   },
-  "keywords": [],
+  "keywords": [
+    "architecture",
+    "visualization",
+    "3d",
+    "code-graph",
+    "groq"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "groq-sdk": "^1.1.2"
+  },
+  "bin": {
+    "codescape": "./codescape.js"
   }
 }

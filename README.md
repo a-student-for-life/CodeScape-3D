@@ -8,14 +8,14 @@ CodeScape is an AI-powered system designed to bridge the gap between sequential 
 When diving into large, complex codebases, understanding the overarching architecture is a massive challenge. Traditional tools and LLMs parse code as flat text, making it incredibly difficult to visually and spatially grasp how hundreds of files interact. CodeScape solves this by transforming linear text into an explorable spatial map.
 
 ## Features
-- 🧠 **AI-Powered Semantic Parsing:** Uses LLMs to infer relationships that traditional deterministic parsers might miss.
-- 🏗️ **Automated Classification & Tiering:** Groups files functionally (e.g., UI, Storage, Processing) and ranks them within a pipeline flow.
-- 🕸️ **Structural Graph Generation:** Forces the LLM to output a strictly structured topological representation of your codebase.
-- 🌌 **3D Spatial Reasoning:** Translates the AI's textual analysis into a 3D spatial layout using `3d-force-graph` and `Three.js` that you can naturally explore.
+- 🔗 **Exact dependency graph:** Import statements are read straight from the code (JS/TS `import`/`require`, Python `import`/`from ... import`, HTML `<script>`/`<link>`/`<a>`, CSS `@import`), so every import edge on the map is real.
+- 🧠 **AI classification:** The LLM groups files by role (UI, Storage, Processing, ...), ranks them into pipeline tiers and labels each edge. It may also add links that imports can't show, such as a frontend `fetch` to a backend route. These are drawn in red and marked "Inferred by AI".
+- 🛡️ **Validated output:** Every file becomes a node even if the LLM skips it, and AI links that point to files that don't exist are dropped. If the AI call fails, you still get the import graph.
+- 🌌 **3D Spatial Reasoning:** The graph is laid out in 3D with `3d-force-graph` and `Three.js`, flowing left to right by tier.
 
 ## How it Works
-1. **The Analyzer (`codescape.js`):** A Node.js CLI tool that recursively scans a target directory, filtering out irrelevant folders. It extracts the structural skeleton of your code to save tokens and prompts the Groq AI engine.
-2. **The 3D Viewer:** A web-based interface that takes the AI-generated JSON graph and renders an interactive, physics-based 3D visualization of your pipeline.
+1. **The Analyzer (`codescape.js`):** A Node.js CLI that scans a target directory (up to 150 files, skipping `node_modules`, build output and hidden folders), resolves imports between project files, and sends a code skeleton plus the known edges to Groq (Llama 3.3 70B, JSON mode).
+2. **The 3D Viewer (`viewer/index.html`):** Opens the generated `viewer/architecture.js` as an interactive, physics-based 3D map. Grey links come from imports; red links were inferred by the AI.
 
 ## Tech Stack
 - **CLI/Analyzer:** Node.js

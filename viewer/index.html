@@ -103,6 +103,9 @@
       const data = window.architectureData;
       if (!data) return;
 
+      // Names, groups and labels come from file paths and the LLM, so escape them before using innerHTML.
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
       const sidebar = document.getElementById('sidebar');
       const sideTitle = document.getElementById('side-title');
       const sideMeta = document.getElementById('side-meta');
@@ -117,7 +120,7 @@
       document.getElementById('legend').innerHTML = groups.map(group => `
         <div class="legend-item">
           <div class="color-box" style="background-color: ${getGroupColor(group)}; color: ${getGroupColor(group)}"></div>
-          ${group}
+          ${esc(group)}
         </div>
       `).join('');
 
@@ -125,8 +128,8 @@
         .graphData(data)
         .nodeLabel(node => `
           <div class="tooltip-card">
-            <div class="tooltip-label">${node.group}</div>
-            <div style="color:${getGroupColor(node.group)}">${node.name}</div>
+            <div class="tooltip-label">${esc(node.group)}</div>
+            <div style="color:${getGroupColor(node.group)}">${esc(node.name)}</div>
           </div>
         `)
         .nodeColor(node => getGroupColor(node.group))
@@ -145,11 +148,11 @@
         .linkDirectionalParticleColor(() => '#ffffff')
         .linkLabel(link => `
           <div class="tooltip-card">
-            <div class="tooltip-label">Data Flow</div>
-            <span style="color:#2dd4bf">${link.label || 'flows to'}</span>
+            <div class="tooltip-label">${link.inferred ? 'Inferred by AI' : 'From imports'}</div>
+            <span style="color:#2dd4bf">${esc(link.label || 'flows to')}</span>
           </div>
         `)
-        .linkColor(() => 'rgba(255,255,255,0.15)')
+        .linkColor(link => link.inferred ? 'rgba(244,63,94,0.35)' : 'rgba(255,255,255,0.15)')
         .onNodeClick(node => {
           // Update Sidebar
           sidebar.classList.add('open');

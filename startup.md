@@ -52,7 +52,7 @@ node codescape.js path/to/your/other/project
 
 ### What happens next?
 1. **Scanning:** The tool will scan the directory (skipping `node_modules`, `.git`, etc.) and collect up to 150 relevant files.
-2. **Analysis:** It extracts the structural skeleton of the files and sends it to Groq for analysis.
+2. **Analysis:** It resolves the import graph from the code, then sends a structural skeleton plus those edges to Groq, which groups the files and labels the links.
 3. **Visualization:** Once the AI finishes mapping the architecture, it saves the data to `viewer/architecture.js` and automatically opens the 3D Viewer in your default web browser!
 
 ## 4. Controls in the 3D Viewer

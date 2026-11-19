@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+.claude/
+viewer/.cache.json
+.DS_Store
